@@ -30,7 +30,7 @@ jobs:
       run:
         shell: powershell
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: ${{ env.BOOT_REPO }}
           ref: ${{ env.BOOT_SHA }}
@@ -38,23 +38,23 @@ jobs:
 
       - name: 普通 PowerShell 原样执行 README 命令两次
         run: |
-          # 托管 runner 的 shell 已提权。用同一桌面账户的普通令牌运行测试，
-          # 只有官方安装器通过 UAC 提权。测试本身也检查令牌。
+          # 使用新账户的普通登录令牌；其管理员组成员身份允许官方安装器通过 UAC 提权。
+          $password = ConvertTo-SecureString ('Wx9!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+          $user = New-LocalUser 'WeaselTest' -Password $password
+          Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $user
+          $credential = [pscredential]::new(".\$($user.Name)", $password)
           $test = Join-Path $PWD 'rime-test\tools\check_windows_install.ps1'
           $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Repo "{1}" -Sha "{2}"' -f $test, $env:BOOT_REPO, $env:BOOT_SHA
-          $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argsLine -WorkingDirectory $PWD
-          $principal = New-ScheduledTaskPrincipal -UserId (whoami) -LogonType Interactive -RunLevel Limited
-          $task = Register-ScheduledTask -TaskName 'Wubi98InstallTest' -Action $action -Principal $principal
+          $out = Join-Path $env:RUNNER_TEMP 'windows-install.out'
+          $err = Join-Path $env:RUNNER_TEMP 'windows-install.err'
           try {
-            $task | Start-ScheduledTask
-            do {
-              Start-Sleep -Seconds 3
-              $info = $task | Get-ScheduledTaskInfo
-            } until ($info.LastRunTime.Year -gt 2000 -and (Get-ScheduledTask $task.TaskName).State -ne 'Running')
-            if ($info.LastTaskResult -ne 0) { throw "Windows install test exited with $($info.LastTaskResult)" }
+            $proc = Start-Process powershell.exe -ArgumentList $argsLine -WorkingDirectory $PWD -Credential $credential -LoadUserProfile -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            $null = $proc.Handle
+            $proc.WaitForExit()
+            if ($proc.ExitCode -ne 0) { throw "Windows install test exited with $($proc.ExitCode)" }
           } finally {
-            if (Test-Path windows-install.log) { Get-Content windows-install.log -Encoding UTF8 }
-            $task | Unregister-ScheduledTask -Confirm:$false
+            Get-Content $out, $err -ErrorAction SilentlyContinue
+            Remove-LocalUser -SID $user.SID
           }
 
   macos:

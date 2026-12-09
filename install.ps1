@@ -56,7 +56,10 @@ try {
             throw 'Weasel installer SHA-256 mismatch.'
         }
         # Wait for setup itself. Its WeaselServer child stays running after setup.
-        $setup = Start-Process -FilePath $installer -ArgumentList '/S' -Verb RunAs -PassThru
+        $start = [Diagnostics.ProcessStartInfo]::new($installer, '/S')
+        $start.UseShellExecute = $true
+        $start.Verb = 'runas'
+        $setup = [Diagnostics.Process]::Start($start)
         $setup.WaitForExit()
         if ($setup.ExitCode -ne 0 -or -not (Find-Weasel)) {
             throw "Weasel setup failed (exit $($setup.ExitCode))."
