@@ -1,0 +1,3 @@
+patch:
+  style/inline_preedit: false
+  style/layout/type: vertical

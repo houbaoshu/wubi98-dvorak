@@ -187,4 +187,4 @@ local function func(key, env)
   return handled and kAccepted or kRejected
 end
 
-return { init = init, func = func }
+return { init = init, func = func, dvorak_to_qwerty = DVORAK_TO_QWERTY }
