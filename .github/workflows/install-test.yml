@@ -1,4 +1,4 @@
-# 在全新的 macOS 和 Linux runner 上从零跑一遍安装，检查装好的结果，再跑 rime-test。
+# 在全新的 macOS、Linux 和 Windows runner 上从零跑一遍安装，检查装好的结果。
 # 安装走 README 的一行命令：不 checkout，curl 下载本次提交的 install.sh，由它克隆仓库到
 # ~/.local/share/wubi98-dvorak 再调用平台脚本；后面的检查都在这份克隆里跑。
 # raw.githubusercontent.com 按分支名取会有几分钟缓存，所以 install.sh 按提交 SHA 取；
@@ -23,6 +23,40 @@ env:
   BOOT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ env.BOOT_REPO }}
+          ref: ${{ env.BOOT_SHA }}
+          persist-credentials: false
+
+      - name: 普通 PowerShell 原样执行 README 命令两次
+        run: |
+          # 使用新账户的普通登录令牌；其管理员组成员身份允许官方安装器通过 UAC 提权。
+          $password = ConvertTo-SecureString ('Wx9!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+          $user = New-LocalUser 'WeaselTest' -Password $password
+          Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $user
+          $credential = [pscredential]::new(".\$($user.Name)", $password)
+          $test = Join-Path $PWD 'rime-test\tools\check_windows_install.ps1'
+          $argsLine = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Repo "{1}" -Sha "{2}"' -f $test, $env:BOOT_REPO, $env:BOOT_SHA
+          $out = Join-Path $env:RUNNER_TEMP 'windows-install.out'
+          $err = Join-Path $env:RUNNER_TEMP 'windows-install.err'
+          try {
+            $proc = Start-Process powershell.exe -ArgumentList $argsLine -WorkingDirectory $PWD -Credential $credential -LoadUserProfile -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            $null = $proc.Handle
+            $proc.WaitForExit()
+            if ($proc.ExitCode -ne 0) { throw "Windows install test exited with $($proc.ExitCode)" }
+          } finally {
+            Get-Content $out, $err -ErrorAction SilentlyContinue
+            Remove-LocalUser -SID $user.SID
+          }
+
   macos:
     runs-on: macos-26
     steps:
