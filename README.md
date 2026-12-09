@@ -27,19 +27,19 @@ curl -fsSL https://raw.githubusercontent.com/houbaoshu/wubi98-dvorak/main/instal
 
 ### Windows（小狼毫）
 
-先安装小狼毫（本仓库用 0.17.4 验证过），下载或克隆本仓库，在仓库根目录打开 PowerShell，运行下面的命令。[小狼毫官方下载](https://github.com/rime/weasel/releases)
+在平时打字的 Windows 账户中打开普通 PowerShell，粘贴下面一行即可安装或更新。首次缺少小狼毫时，脚本会下载官方 0.17.4 安装包、校验 SHA-256，并由 Windows 弹出管理员授权提示。已有小狼毫时直接更新配置。[小狼毫官方发布页](https://github.com/rime/weasel/releases/tag/0.17.4)
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1
+$src = if ($env:WUBI98_DVORAK_SOURCE) { $env:WUBI98_DVORAK_SOURCE } else { 'houbaoshu/wubi98-dvorak/main' }; & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/$src/install.ps1"))) -Source $src
 ```
 
-在平时使用小狼毫的普通 PowerShell 中运行。脚本会调用小狼毫重新部署，核对本次构建时间和编译后的键位配置。看到 `Weasel deployment verified` 后，用 Win+空格选中小狼毫。在「含词」方案下按美式键盘的物理键 `aaab` 应上屏「㐂」。轻按右 Shift 切到英文，物理键 `asdf` 应输出 `aoeu`。
+脚本会调用小狼毫重新部署，核对本次构建时间和编译后的键位配置。看到 `Weasel deployment verified` 后，用 Win+空格选中小狼毫。在「含词」方案下按美式键盘的物理键 `aaab` 应上屏「㐂」。轻按右 Shift 切到英文，物理键 `asdf` 应输出 `aoeu`。
 
-若已用管理员账户复制过配置，请在普通 PowerShell 中运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\deploy.ps1` 单独部署。当前桌面账户需要对小狼毫用户目录及已有的 `build` 文件拥有修改权限。如果部署进程崩溃，可在 Windows「事件查看器 → Windows 日志 → 应用程序」中查看 `WeaselDeployer.exe` 的错误。
+若已用管理员账户复制过配置，可在本仓库根目录的普通 PowerShell 中运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\deploy.ps1` 单独部署。当前桌面账户需要对小狼毫用户目录及已有的 `build` 文件拥有修改权限。如果部署进程崩溃，可在 Windows「事件查看器 → Windows 日志 → 应用程序」中查看 `WeaselDeployer.exe` 的错误。
 
 默认按小狼毫收到美式 QWERTY 字符配置。若安装前在小狼毫英文模式按物理 `asdf` 就已输出 `aoeu`（例如使用硬件 Dvorak 布局），在命令末尾加 `-InputLayout Dvorak`。Moonlight 远程使用时也可用这四个键判断。快捷键沿用 Windows 原有键位。
 
-脚本使用小狼毫设置的用户目录，默认是 `%APPDATA%\Rime`。更新时在新版仓库中重跑同一命令。被替换的文件保存在用户目录内的 `backups` 子目录中，个人词库和同步数据会保留。要先试装到其他目录，可在命令末尾加 `-Target "D:\临时目录\Rime"`，这一步只复制文件。
+脚本使用小狼毫设置的用户目录，默认是 `%APPDATA%\Rime`。被替换的配置保存在用户目录内的 `backups` 子目录中，个人词库和同步数据会保留。要先试装到其他目录，可下载本仓库，在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\install.ps1 -Target "D:\临时目录\Rime"`，这一步只复制文件。
 
 若拆分字根显示为方框，从 98WB 字体包的 `fonts` 目录安装六个 `98WB-*.otf` 字体。[98WB 字体包](https://github.com/yanhuacuo/98wubi-unicode/releases/download/v1.0.0/Ubuntu-22.04-LTS.tar.xz)
 
